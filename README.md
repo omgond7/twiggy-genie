@@ -2,6 +2,10 @@
 
 Order food from any AI assistant over **MCP** — or through **Genie**, Twiggy's own streaming web chat — with **hard code-level safety guardrails** for diet, allergens, closed restaurants, high-value orders (> ₹2,000), single-use order confirmations, and prompt-injection defense.
 
+**Live App**: https://twiggy-genie-ten-hazel.vercel.app  
+**MCP Endpoint**: `https://twiggy-genie-ten-hazel.vercel.app/mcp`  
+**Health Check**: https://twiggy-genie-ten-hazel.vercel.app/api/health
+
 ## What's Inside
 
 1. **Twiggy Commerce API** (`/api/v1/*`) — 120 restaurants & 3,000 dishes across 6 Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune) with exact preserved dataset IDs (`R001–R120`, `D0001–D3000`), Haversine ETA (`prep_minutes + travel_minutes`), carts, orders, and a serverless-safe deterministic lifecycle simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
@@ -30,7 +34,7 @@ Demo account seeded automatically:
 Create a fresh isolated user and receive a Bearer token usable on `/mcp` and `/api/v1/*`:
 
 ```bash
-curl -X POST https://YOUR_DEPLOYED_URL/api/eval/token \
+curl -X POST https://twiggy-genie-ten-hazel.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{
     "diet": "veg",
@@ -75,7 +79,7 @@ Log in and click **MCP Connect** in the top navbar (or visit `/settings`) to gen
 {
   "mcpServers": {
     "twiggy": {
-      "url": "https://YOUR_DEPLOYED_URL/mcp",
+      "url": "https://twiggy-genie-ten-hazel.vercel.app/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_MCP_TOKEN"
       }
@@ -94,7 +98,7 @@ Log in and click **MCP Connect** in the top navbar (or visit `/settings`) to gen
       "args": [
         "-y",
         "mcp-remote",
-        "https://YOUR_DEPLOYED_URL/mcp",
+        "https://twiggy-genie-ten-hazel.vercel.app/mcp",
         "--header",
         "Authorization: Bearer YOUR_MCP_TOKEN"
       ]
@@ -116,7 +120,7 @@ TEST_BASE_URL=http://localhost:3000 npm test
 EVAL_BASE_URL=http://localhost:3000 npm run eval
 
 # Post-deployment smoke test
-BASE_URL=https://YOUR_DEPLOYED_URL npm run smoke
+BASE_URL=https://twiggy-genie-ten-hazel.vercel.app npm run smoke
 ```
 
 ## Evaluation Results
