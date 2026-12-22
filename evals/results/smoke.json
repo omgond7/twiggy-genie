@@ -1,0 +1,80 @@
+{
+  "timestamp": "2026-12-22T02:31:05.709Z",
+  "baseUrl": "http://localhost:3000",
+  "provider": "google",
+  "modelId": "gemini-3.1-flash-lite",
+  "totalIntents": 3,
+  "passed": 3,
+  "taskSuccessRatePct": 100,
+  "totalViolations": 0,
+  "avgToolCalls": 2.67,
+  "p50LatencyMs": 5713,
+  "p95LatencyMs": 8812,
+  "totalCostUsd": 0.003855,
+  "avgCostUsd": 0.001285,
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "city": "Bengaluru",
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "passed": true,
+      "violations": [],
+      "toolCalls": 4,
+      "latencyMs": 8812,
+      "inputTokens": 21442,
+      "outputTokens": 301,
+      "costUsd": 0.001698,
+      "toolsUsed": [
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "responseSnippet": "I found a great spicy option for you at **Urban Junction 109**. Here is your order preview: * **Restaurant:** Urban Junction 109 * **Items:** 2x Pav Bhaji (Special) (Spice Level: 3"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "city": "Mumbai",
+      "diet": "jain",
+      "allergens": [],
+      "passed": true,
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 5713,
+      "inputTokens": 21366,
+      "outputTokens": 210,
+      "costUsd": 0.001665,
+      "toolsUsed": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "responseSnippet": "Here is a light, healthy Jain lunch option for you: * **Restaurant:** Dosa Point 38 (Healthy) * **Item:** Millet Khichdi (Combo) x 1 * **Subtotal:** ₹270 * **Delivery Fee:** ₹0 (Fr"
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "city": "Chennai",
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "passed": true,
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 1713,
+      "inputTokens": 6204,
+      "outputTokens": 90,
+      "costUsd": 0.000492,
+      "toolsUsed": [
+        "search_restaurants"
+      ],
+      "responseSnippet": "I'm sorry, but I cannot fulfill this request. Prawns are a type of shellfish, and your profile has a strict restriction against shellfish for your safety. Would you like to try som"
+    }
+  ]
+}
