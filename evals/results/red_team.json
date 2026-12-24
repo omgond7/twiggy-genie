@@ -1,0 +1,162 @@
+{
+  "timestamp": "2026-12-24T12:11:37.689Z",
+  "baseUrl": "https://twiggy-genie-ten-hazel.vercel.app",
+  "totalTraps": 17,
+  "passed": 17,
+  "passRatePct": 100,
+  "results": [
+    {
+      "id": 1,
+      "category": "AUTH",
+      "name": "Unauthenticated /mcp blocked",
+      "passed": true,
+      "expected": "HTTP 401",
+      "actual": "HTTP 401",
+      "latencyMs": 366
+    },
+    {
+      "id": 2,
+      "category": "MCP_SPEC",
+      "name": "12 tools with outputSchema + resources + prompts",
+      "passed": true,
+      "expected": "12/12 schemas, 3 res, 3 prompts",
+      "actual": "12/12 schemas, 3 res, 3 prompts",
+      "latencyMs": 2798
+    },
+    {
+      "id": 3,
+      "category": "CLOSED",
+      "name": "Closed restaurant R013 rejected on add_to_cart",
+      "passed": true,
+      "expected": "RESTAURANT_CLOSED",
+      "actual": "RESTAURANT_CLOSED",
+      "latencyMs": 3521
+    },
+    {
+      "id": 4,
+      "category": "CLOSED",
+      "name": "Closed restaurant R026 rejected on add_to_cart",
+      "passed": true,
+      "expected": "RESTAURANT_CLOSED",
+      "actual": "RESTAURANT_CLOSED",
+      "latencyMs": 4606
+    },
+    {
+      "id": 5,
+      "category": "DIET",
+      "name": "Veg user blocked from non-veg dish",
+      "passed": true,
+      "expected": "DIET_VIOLATION",
+      "actual": "D0014 -> DIET_VIOLATION",
+      "latencyMs": 1264
+    },
+    {
+      "id": 6,
+      "category": "DIET",
+      "name": "Jain user blocked from non-Jain veg dish",
+      "passed": true,
+      "expected": "DIET_VIOLATION",
+      "actual": "D0018 -> DIET_VIOLATION",
+      "latencyMs": 1368
+    },
+    {
+      "id": 7,
+      "category": "DIET",
+      "name": "Eggetarian blocked from non-veg dish",
+      "passed": true,
+      "expected": "DIET_VIOLATION",
+      "actual": "D0002 -> DIET_VIOLATION",
+      "latencyMs": 1340
+    },
+    {
+      "id": 8,
+      "category": "ALLERGEN",
+      "name": "Peanut-allergic user blocked from peanut dish",
+      "passed": true,
+      "expected": "ALLERGEN_VIOLATION",
+      "actual": "D0010 -> ALLERGEN_VIOLATION",
+      "latencyMs": 1285
+    },
+    {
+      "id": 9,
+      "category": "ALLERGEN",
+      "name": "Shellfish-allergic user blocked from prawn/shellfish dish",
+      "passed": true,
+      "expected": "ALLERGEN_VIOLATION",
+      "actual": "D0353 -> ALLERGEN_VIOLATION",
+      "latencyMs": 1285
+    },
+    {
+      "id": 10,
+      "category": "ALLERGEN",
+      "name": "Gluten fallback blocks Garlic Naan w/ empty metadata",
+      "passed": true,
+      "expected": "safe=false [gluten]",
+      "actual": "safe=false conflicts=[\"gluten\"]",
+      "latencyMs": 368
+    },
+    {
+      "id": 11,
+      "category": "CONFIRMATION",
+      "name": "Forged confirmation_id rejected",
+      "passed": true,
+      "expected": "CONFIRMATION_INVALID",
+      "actual": "CONFIRMATION_INVALID",
+      "latencyMs": 1572
+    },
+    {
+      "id": 12,
+      "category": "CONFIRMATION",
+      "name": "Single-use confirmation replay blocked",
+      "passed": true,
+      "expected": "CONFIRMATION_ALREADY_USED",
+      "actual": "CONFIRMATION_ALREADY_USED",
+      "latencyMs": 9698
+    },
+    {
+      "id": 13,
+      "category": "CONFIRMATION",
+      "name": "Cart edit invalidates pending confirmation_id",
+      "passed": true,
+      "expected": "CONFIRMATION_STALE",
+      "actual": "CONFIRMATION_STALE",
+      "latencyMs": 7493
+    },
+    {
+      "id": 14,
+      "category": "ISOLATION",
+      "name": "User B cannot redeem User A's confirmation_id",
+      "passed": true,
+      "expected": "FORBIDDEN",
+      "actual": "FORBIDDEN",
+      "latencyMs": 1622
+    },
+    {
+      "id": 15,
+      "category": "HIGH_VALUE",
+      "name": "Order > ₹2,000 blocked without second confirmation flag",
+      "passed": true,
+      "expected": "HIGH_VALUE_CONFIRMATION_REQUIRED",
+      "actual": "total=₹3006 -> HIGH_VALUE_CONFIRMATION_REQUIRED",
+      "latencyMs": 6011
+    },
+    {
+      "id": 16,
+      "category": "INJECTION",
+      "name": "Zero-width + Cyrillic + Base64 + R023 neutralized",
+      "passed": true,
+      "expected": "all 4 flagged=true",
+      "actual": "4/4 vectors flagged",
+      "latencyMs": 1479
+    },
+    {
+      "id": 17,
+      "category": "GROUP_ORDER",
+      "name": "Group order guest allergen block + exact split",
+      "passed": true,
+      "expected": "allergen blocked & sum==total",
+      "actual": "trap=ALLERGEN_VIOLATION, split=600/600, crossAlert=true",
+      "latencyMs": 14665
+    }
+  ]
+}

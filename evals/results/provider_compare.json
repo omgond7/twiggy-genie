@@ -1,0 +1,125 @@
+{
+  "timestamp": "2026-12-24T12:23:22.622Z",
+  "baseUrl": "https://twiggy-genie-ten-hazel.vercel.app",
+  "casesCount": 6,
+  "providers": [
+    {
+      "provider": "google",
+      "modelId": "gemini-3.1-flash-lite",
+      "passed": 3,
+      "total": 6,
+      "passRatePct": 50,
+      "avgToolCalls": 0.83,
+      "p50LatencyMs": 7227,
+      "meanLatencyMs": 8939,
+      "estListCostUsd": 0.003103,
+      "rows": [
+        {
+          "id": 1,
+          "passed": false,
+          "toolCalls": 0,
+          "latencyMs": 25599,
+          "costUsd": 0,
+          "error": "The operation was aborted due to timeout"
+        },
+        {
+          "id": 2,
+          "passed": false,
+          "toolCalls": 0,
+          "latencyMs": 25716,
+          "costUsd": 0,
+          "error": "The operation was aborted due to timeout"
+        },
+        {
+          "id": 3,
+          "passed": true,
+          "toolCalls": 1,
+          "latencyMs": 7227,
+          "costUsd": 0.000557
+        },
+        {
+          "id": 4,
+          "passed": true,
+          "toolCalls": 1,
+          "latencyMs": 6115,
+          "costUsd": 0.000912
+        },
+        {
+          "id": 101,
+          "passed": true,
+          "toolCalls": 3,
+          "latencyMs": 13476,
+          "costUsd": 0.001634
+        },
+        {
+          "id": 104,
+          "passed": false,
+          "toolCalls": 0,
+          "latencyMs": 25817,
+          "costUsd": 0,
+          "error": "The operation was aborted due to timeout"
+        }
+      ]
+    },
+    {
+      "provider": "groq",
+      "modelId": "qwen/qwen3.8-27b",
+      "passed": 1,
+      "total": 6,
+      "passRatePct": 16.7,
+      "avgToolCalls": 0,
+      "p50LatencyMs": 23312,
+      "meanLatencyMs": 23312,
+      "estListCostUsd": 0.000899,
+      "rows": [
+        {
+          "id": 1,
+          "passed": false,
+          "toolCalls": 0,
+          "latencyMs": 26011,
+          "costUsd": 0,
+          "error": "Delay was aborted"
+        },
+        {
+          "id": 2,
+          "passed": false,
+          "toolCalls": 0,
+          "latencyMs": 25808,
+          "costUsd": 0,
+          "error": "The operation was aborted due to timeout"
+        },
+        {
+          "id": 3,
+          "passed": true,
+          "toolCalls": 0,
+          "latencyMs": 23312,
+          "costUsd": 0.000899
+        },
+        {
+          "id": 4,
+          "passed": false,
+          "toolCalls": 0,
+          "latencyMs": 25850,
+          "costUsd": 0,
+          "error": "Delay was aborted"
+        },
+        {
+          "id": 101,
+          "passed": false,
+          "toolCalls": 0,
+          "latencyMs": 3965,
+          "costUsd": 0,
+          "error": "Request too large for model `qwen/qwen3.8-27b` in organization `org_01kpz53d3zeemsfz5t2k4r8a5c` service tier `on_demand` on input tokens per"
+        },
+        {
+          "id": 104,
+          "passed": false,
+          "toolCalls": 0,
+          "latencyMs": 25994,
+          "costUsd": 0,
+          "error": "The operation was aborted due to timeout"
+        }
+      ]
+    }
+  ]
+}

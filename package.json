@@ -14,6 +14,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "eval": "tsx scripts/eval.ts",
+    "eval:redteam": "tsx scripts/red-team.ts",
+    "eval:multiturn": "tsx scripts/eval-multiturn.ts",
+    "eval:compare": "tsx scripts/compare-providers.ts",
     "smoke": "tsx scripts/smoke-prod.ts"
   },
   "dependencies": {
