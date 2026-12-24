@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Clock,
@@ -10,6 +11,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Trash2,
+  Users,
 } from "lucide-react";
 import type { CartState, OrderRecord } from "@/lib/types";
 
@@ -234,6 +236,13 @@ export function CartPanel({
               ))}
             </div>
 
+            {!cart.free_delivery_applied && (cart.amount_to_free_delivery ?? 0) > 0 && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] font-medium text-emerald-800">
+                Add <strong>₹{cart.amount_to_free_delivery}</strong> more to unlock{" "}
+                <strong>FREE delivery</strong> (saves ₹29!).
+              </div>
+            )}
+
             {cart.requires_high_value_reconfirm && (
               <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
@@ -322,6 +331,13 @@ export function CartPanel({
                 >
                   {submitting ? "Generating preview..." : `Preview Order • ₹${cart.total}`}
                 </button>
+                <Link
+                  href="/group"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#e3dbd0] bg-white py-2 text-[11px] font-semibold text-[#524b43] transition hover:border-[#f2541b] hover:text-[#d9430d]"
+                >
+                  <Users className="h-3.5 w-3.5 text-[#f2541b]" />
+                  Order with friends (Group Link)
+                </Link>
                 {onAskConfirm && cart.active_confirmation_id && (
                   <button
                     type="button"

@@ -47,6 +47,11 @@ export interface CartState {
   active_confirmation_id: string | null;
 }
 
+export interface AskVsActDecision {
+  mode: "ASK" | "ACT" | "CONFIRM" | "REFUSE";
+  reason: string;
+}
+
 export interface ToolTrace {
   toolName: string;
   args: Record<string, unknown>;

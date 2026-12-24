@@ -241,8 +241,81 @@ export const securityEvents = pgTable(
   ],
 );
 
+// =====================================================================
+// Bonus: Group Orders via shareable link (/group/[code])
+// =====================================================================
+
+export const groupOrders = pgTable(
+  "group_orders",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(), // e.g. TWG-AB12CD
+    title: text("title").notNull(),
+    hostUserId: text("host_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    status: text("status").notNull().default("OPEN"), // OPEN | LOCKED | CHECKED_OUT | CANCELLED
+    placedOrderId: text("placed_order_id").references(() => orders.id, {
+      onDelete: "set null",
+    }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("group_orders_host_idx").on(table.hostUserId),
+    index("group_orders_code_idx").on(table.code),
+  ],
+);
+
+export const groupOrderMembers = pgTable(
+  "group_order_members",
+  {
+    id: text("id").primaryKey(),
+    groupOrderId: text("group_order_id")
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    displayName: text("display_name").notNull(),
+    diet: text("diet").notNull().default("veg"),
+    allergens: text("allergens").array().notNull().default([]),
+    isHost: boolean("is_host").notNull().default(false),
+    tokenHash: text("token_hash").notNull().unique(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("group_order_members_group_idx").on(table.groupOrderId)],
+);
+
+export const groupOrderItems = pgTable(
+  "group_order_items",
+  {
+    id: text("id").primaryKey(),
+    groupOrderId: text("group_order_id")
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => groupOrderMembers.id, { onDelete: "cascade" }),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+    unitPriceSnapshot: integer("unit_price_snapshot").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("group_order_items_member_dish_uidx").on(table.memberId, table.dishId),
+    index("group_order_items_group_idx").on(table.groupOrderId),
+  ],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
 export type OrderConfirmationRow = typeof orderConfirmations.$inferSelect;
+export type GroupOrderRow = typeof groupOrders.$inferSelect;

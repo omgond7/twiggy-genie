@@ -51,6 +51,15 @@ export const CancelOrderInput = {
   reason: z.string().max(200).optional().describe("Optional cancellation reason."),
 };
 
+export const CreateGroupOrderInput = {
+  restaurant_id: z.string().min(1).describe("Open restaurant ID for the shared group order (e.g. 'R001')."),
+  title: z.string().max(80).optional().describe("Optional title (e.g. 'Friday Team Lunch')."),
+};
+
+export const GetGroupOrderInput = {
+  code: z.string().min(1).describe("Group order share code (e.g. 'TWG-AB12CD')."),
+};
+
 // --- Typed MCP Output Schemas (validated by MCP Inspector & compliant clients) ---
 
 const SafeDishSummarySchema = z.object({
@@ -264,4 +273,31 @@ export const OrderOutput = {
     cancelled_at: z.string().nullable(),
   }),
   cancel_reason: z.string().nullable(),
+};
+
+export const GroupOrderOutput = {
+  id: z.string(),
+  code: z.string(),
+  title: z.string(),
+  status: z.string(),
+  share_path: z.string().optional(),
+  restaurant: z.object({
+    id: z.string(),
+    name: z.string(),
+    city: z.string(),
+    cuisine: z.string(),
+    is_open: z.boolean(),
+  }),
+  safety_summary: z.object({
+    union_allergens: z.array(z.string()),
+    strictest_diet: z.string(),
+    has_cross_member_allergen_alerts: z.boolean(),
+  }),
+  member_count: z.number(),
+  item_count: z.number(),
+  subtotal: z.number(),
+  delivery_fee: z.number(),
+  tax: z.number(),
+  total: z.number(),
+  requires_high_value_ack: z.boolean(),
 };

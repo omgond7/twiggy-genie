@@ -8,6 +8,10 @@ import {
   updateCartItem,
 } from "@/lib/commerce/cart";
 import {
+  createGroupOrder,
+  getGroupOrderSummary,
+} from "@/lib/commerce/groups";
+import {
   cancelOrder,
   listOrdersForUser,
   placeOrder,
@@ -20,8 +24,11 @@ import {
   AddToCartInput,
   CancelOrderInput,
   CartOutput,
+  CreateGroupOrderInput,
+  GetGroupOrderInput,
   GetMenuInput,
   GetMenuOutput,
+  GroupOrderOutput,
   OrderOutput,
   PlaceOrderInput,
   PreviewOrderOutput,
@@ -328,6 +335,90 @@ export function createTwiggyMcpServer(user: AuthenticatedUser): McpServer {
       try {
         const result = await cancelOrder(user, args.order_id, args.reason);
         return okResult(result as unknown as Record<string, unknown>);
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  // 11. create_group_order (BONUS: Group Orders)
+  server.registerTool(
+    "create_group_order",
+    {
+      title: "Create Group Order Room",
+      description:
+        "Create a shareable Group Order room (/group/TWG-XXXXXX) so friends can add items from the same restaurant with live SSE sync, union-of-allergens alerts, and proportional per-person bill splits.",
+      inputSchema: CreateGroupOrderInput,
+      outputSchema: GroupOrderOutput,
+      annotations: { readOnlyHint: false, idempotentHint: false },
+    },
+    async (args) => {
+      try {
+        const result = await createGroupOrder(user, args.restaurant_id, args.title);
+        return okResult({
+          id: result.id,
+          code: result.code,
+          title: result.title,
+          status: result.status,
+          share_path: result.share_path,
+          restaurant: {
+            id: result.restaurant.id,
+            name: result.restaurant.name,
+            city: result.restaurant.city,
+            cuisine: result.restaurant.cuisine,
+            is_open: result.restaurant.is_open,
+          },
+          safety_summary: result.safety_summary,
+          member_count: result.member_count,
+          item_count: result.item_count,
+          subtotal: result.subtotal,
+          delivery_fee: result.delivery_fee,
+          tax: result.tax,
+          total: result.total,
+          requires_high_value_ack: result.requires_high_value_ack,
+        });
+      } catch (err) {
+        return errorResult(err);
+      }
+    },
+  );
+
+  // 12. get_group_order (BONUS: Group Orders)
+  server.registerTool(
+    "get_group_order",
+    {
+      title: "Get Group Order Summary",
+      description:
+        "Inspect a Group Order room's members, items, cross-member allergen alerts, and proportional bill split by share code (e.g. 'TWG-AB12CD').",
+      inputSchema: GetGroupOrderInput,
+      outputSchema: GroupOrderOutput,
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    async (args) => {
+      try {
+        const result = await getGroupOrderSummary(args.code);
+        return okResult({
+          id: result.id,
+          code: result.code,
+          title: result.title,
+          status: result.status,
+          share_path: `/group/${result.code}`,
+          restaurant: {
+            id: result.restaurant.id,
+            name: result.restaurant.name,
+            city: result.restaurant.city,
+            cuisine: result.restaurant.cuisine,
+            is_open: result.restaurant.is_open,
+          },
+          safety_summary: result.safety_summary,
+          member_count: result.member_count,
+          item_count: result.item_count,
+          subtotal: result.subtotal,
+          delivery_fee: result.delivery_fee,
+          tax: result.tax,
+          total: result.total,
+          requires_high_value_ack: result.requires_high_value_ack,
+        });
       } catch (err) {
         return errorResult(err);
       }

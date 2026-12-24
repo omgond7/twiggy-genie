@@ -30,6 +30,8 @@ export async function GET(req: Request) {
           "place_order",
           "track_order",
           "cancel_order",
+          "create_group_order",
+          "get_group_order",
         ],
         resources: [
           "twiggy://profile",

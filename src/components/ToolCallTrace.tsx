@@ -8,11 +8,24 @@ import {
   ShieldAlert,
   Wrench,
 } from "lucide-react";
-import type { ToolTrace } from "@/lib/types";
+import type { AskVsActDecision, ToolTrace } from "@/lib/types";
 
-export function ToolCallTrace({ traces }: { traces: ToolTrace[] }) {
+const DECISION_STYLES: Record<AskVsActDecision["mode"], string> = {
+  ASK: "bg-sky-50 text-sky-700 ring-sky-200",
+  ACT: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  CONFIRM: "bg-amber-50 text-amber-800 ring-amber-200",
+  REFUSE: "bg-red-50 text-red-700 ring-red-200",
+};
+
+export function ToolCallTrace({
+  traces,
+  decision,
+}: {
+  traces: ToolTrace[];
+  decision?: AskVsActDecision;
+}) {
   const [expanded, setExpanded] = useState(false);
-  if (!traces || traces.length === 0) return null;
+  if ((!traces || traces.length === 0) && !decision) return null;
 
   const blockedCount = traces.filter((t) => t.isError).length;
   const totalMs = traces.reduce((sum, t) => sum + (t.durationMs || 0), 0);
@@ -30,6 +43,14 @@ export function ToolCallTrace({ traces }: { traces: ToolTrace[] }) {
             {traces.length} MCP tool {traces.length === 1 ? "call" : "calls"}
           </span>
           <span className="text-[#7b7368]">• {totalMs} ms</span>
+          {decision && (
+            <span
+              title={decision.reason}
+              className={`inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ring-1 ${DECISION_STYLES[decision.mode]}`}
+            >
+              {decision.mode}
+            </span>
+          )}
           {blockedCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-red-200">
               <ShieldAlert className="h-3 w-3" />

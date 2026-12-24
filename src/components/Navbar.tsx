@@ -11,6 +11,7 @@ import {
   ReceiptText,
   Settings,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import type { UserProfile } from "@/lib/types";
 import { McpConfigModal } from "@/components/McpConfigModal";
@@ -28,7 +29,9 @@ export function Navbar({ user }: { user: UserProfile }) {
 
   const navLinks = [
     { href: "/", label: "Genie", icon: MessageSquareText },
+    { href: "/group", label: "Groups", icon: Users },
     { href: "/orders", label: "Orders", icon: ReceiptText },
+    { href: "/security", label: "Security", icon: ShieldCheck },
     { href: "/settings", label: "Profile", icon: Settings },
   ];
 

@@ -17,6 +17,7 @@ import { OrderTrackerCard } from "@/components/OrderTrackerCard";
 import { ToolCallTrace } from "@/components/ToolCallTrace";
 import { VoiceButton } from "@/components/VoiceButton";
 import type {
+  AskVsActDecision,
   CartState,
   OrderRecord,
   SuggestionsPayload,
@@ -30,6 +31,7 @@ interface ChatMessageItem {
   text: string;
   traces?: ToolTrace[];
   orders?: OrderRecord[];
+  decision?: AskVsActDecision;
   streaming?: boolean;
 }
 
@@ -205,6 +207,7 @@ export function GenieWorkspace({ initialUser }: { initialUser: UserProfile }) {
                   ? {
                       ...m,
                       text: payload.text || m.text,
+                      decision: payload.decision as AskVsActDecision | undefined,
                       streaming: false,
                     }
                   : m,
@@ -337,9 +340,10 @@ export function GenieWorkspace({ initialUser }: { initialUser: UserProfile }) {
                         : "w-full space-y-2"
                     }`}
                   >
-                    {msg.role === "assistant" && msg.traces && msg.traces.length > 0 && (
-                      <ToolCallTrace traces={msg.traces} />
-                    )}
+                    {msg.role === "assistant" &&
+                      ((msg.traces && msg.traces.length > 0) || msg.decision) && (
+                        <ToolCallTrace traces={msg.traces ?? []} decision={msg.decision} />
+                      )}
 
                     {msg.role === "user" ? (
                       <p className="leading-relaxed">{msg.text}</p>
@@ -357,6 +361,66 @@ export function GenieWorkspace({ initialUser }: { initialUser: UserProfile }) {
                         ) : null}
                       </div>
                     )}
+
+                    {/* Interactive Quick-Confirm Order Preview Card (wires straight into honest user turns) */}
+                    {msg.role === "assistant" &&
+                      !msg.streaming &&
+                      msg.traces &&
+                      (() => {
+                        const previewTrace = [...msg.traces]
+                          .reverse()
+                          .find((t) => t.toolName === "preview_order" && !t.isError);
+                        if (!previewTrace || !previewTrace.result || typeof previewTrace.result !== "object") {
+                          return null;
+                        }
+                        const p = previewTrace.result as {
+                          confirmation_id?: string;
+                          restaurant?: { name?: string };
+                          total?: number;
+                          estimated_eta_minutes?: number;
+                          requires_high_value_ack?: boolean;
+                        };
+                        if (!p.confirmation_id || !cart?.active_confirmation_id) return null;
+                        if (cart.active_confirmation_id !== p.confirmation_id) return null;
+                        return (
+                          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                            <div>
+                              <p className="font-bold text-emerald-900">
+                                Preview ready • {p.restaurant?.name ?? "Order"} • ₹{p.total}
+                              </p>
+                              <p className="text-[11px] text-emerald-700">
+                                ~{p.estimated_eta_minutes} min ETA • Token{" "}
+                                <code className="font-mono">{p.confirmation_id.slice(0, 12)}…</code>
+                                {p.requires_high_value_ack ? " • >₹2,000 extra confirm required" : ""}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={sending}
+                                onClick={() =>
+                                  sendMessage(
+                                    p.requires_high_value_ack
+                                      ? `Yes, I explicitly confirm placing this high-value order for ₹${p.total}.`
+                                      : "Yes, please place the order.",
+                                  )
+                                }
+                                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                {p.requires_high_value_ack ? `Confirm ₹${p.total}` : "Yes, Place Order"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={sending}
+                                onClick={() => sendMessage("Actually, swap something in my cart.")}
+                                className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                              >
+                                Modify
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                     {msg.orders &&
                       msg.orders.map((order) => (
