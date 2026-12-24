@@ -118,6 +118,7 @@ export async function getUserFromToken(
     .select({
       user: users,
       tokenId: authTokens.id,
+      lastUsedAt: authTokens.lastUsedAt,
     })
     .from(authTokens)
     .innerJoin(users, eq(authTokens.userId, users.id))
@@ -131,6 +132,16 @@ export async function getUserFromToken(
     .limit(1);
 
   if (rows.length === 0) return null;
+
+  // Throttled non-blocking telemetry update so auth_tokens.last_used_at stays accurate
+  const prevUsed = rows[0].lastUsedAt;
+  if (!prevUsed || now.getTime() - prevUsed.getTime() > 60_000) {
+    db.update(authTokens)
+      .set({ lastUsedAt: now })
+      .where(eq(authTokens.id, rows[0].tokenId))
+      .catch(() => {});
+  }
+
   return toPublicUser(rows[0].user);
 }
 

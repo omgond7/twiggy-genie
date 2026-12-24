@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { jsonError } from "@/lib/http";
+import { assertRateLimit } from "@/lib/security/rate-limit";
 import {
   getCityDefaults,
   normalizeAllergens,
@@ -33,6 +34,7 @@ const SignupSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    assertRateLimit(req, "auth_signup", 20, 60_000);
     const parsed = SignupSchema.parse(await req.json());
     const email = parsed.email.trim().toLowerCase();
 

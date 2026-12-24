@@ -163,12 +163,21 @@ export function normalizeDishId(raw: string): string {
  * Belt-and-suspenders keyword scan on dish names in case dataset allergens ever miss an obvious ingredient.
  */
 const DISH_NAME_ALLERGEN_HINTS: Array<{ allergen: Allergen; pattern: RegExp }> = [
-  { allergen: "peanut", pattern: /\b(peanuts?|groundnuts?|moongphali)\b/i },
-  { allergen: "shellfish", pattern: /\b(prawns?|shrimp|crab|lobster|mussels?|oysters?)\b/i },
+  { allergen: "peanut", pattern: /\b(peanuts?|groundnuts?|moongphali|mungphali)\b/i },
+  { allergen: "shellfish", pattern: /\b(prawns?|shrimp|crab|lobster|mussels?|oysters?|clams?)\b/i },
   { allergen: "egg", pattern: /\b(eggs?|omelette|omelet|bhurji.*egg|egg.*bhurji|anda)\b/i },
-  { allergen: "dairy", pattern: /\b(paneer|cheese|butter|malai|makhani|ghee|cream|kheer|rabri|gulab jamun|rasmalai|lassi|curd|dahi|raita)\b/i },
-  { allergen: "tree_nut", pattern: /\b(almonds?|cashews?|kaju|badam|walnuts?|pistachios?|pista)\b/i },
+  {
+    allergen: "dairy",
+    pattern:
+      /\b(paneer|cheese|butter|malai|makhani|ghee|cream|kheer|rabri|gulab jamun|rasmalai|lassi|curd|dahi|raita|kulfi|halwa|barfi|shrikhand|cheesecake|tiramisu|payasam)\b/i,
+  },
+  { allergen: "tree_nut", pattern: /\b(almonds?|cashews?|kaju|badam|walnuts?|pistachios?|pista|hazelnuts?)\b/i },
   { allergen: "soy", pattern: /\b(soya?|tofu|edamame|soy sauce|manchurian)\b/i },
+  {
+    allergen: "gluten",
+    pattern:
+      /\b(wheat|maida|gluten|naan|roti|paratha|kulcha|bhatura|puri|poori|samosa|noodles?|pasta|bread|pizza|burger|cake|brownie|biscuits?|cookies?|lasagna|macaroni)\b/i,
+  },
 ];
 
 export function inferDishAllergensFromName(dishName: string): Allergen[] {

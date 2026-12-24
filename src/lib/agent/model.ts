@@ -1,5 +1,6 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
+import type { LanguageModel } from "ai";
 import { getEnv } from "@/lib/env";
 
 export type LlmProviderName = "google" | "groq" | "openrouter";
@@ -25,9 +26,8 @@ const PRICING: Record<string, { input: number; output: number }> = {
   "llama-3.3-70b-versatile": { input: 0.59, output: 0.79 },
 };
 
-export function getActiveModelConfig(): ModelConfig {
+export function getConfigForProvider(provider: LlmProviderName): ModelConfig {
   const env = getEnv();
-  const provider = env.LLM_PROVIDER;
 
   if (provider === "groq") {
     const p = PRICING[env.GROQ_MODEL] ?? { input: 0.59, output: 0.79 };
@@ -57,11 +57,22 @@ export function getActiveModelConfig(): ModelConfig {
   };
 }
 
-export function getLanguageModel() {
-  const env = getEnv();
-  const config = getActiveModelConfig();
+export function getActiveModelConfig(): ModelConfig {
+  return getConfigForProvider(getEnv().LLM_PROVIDER);
+}
 
-  if (config.provider === "groq") {
+function hasKeyForProvider(provider: LlmProviderName): boolean {
+  const env = getEnv();
+  if (provider === "groq") return Boolean(env.GROQ_API_KEY);
+  if (provider === "openrouter") return Boolean(env.OPENROUTER_API_KEY);
+  return Boolean(env.GEMINI_API_KEY ?? env.GOOGLE_GENERATIVE_AI_API_KEY);
+}
+
+export function buildLanguageModelForProvider(provider: LlmProviderName): LanguageModel {
+  const env = getEnv();
+  const config = getConfigForProvider(provider);
+
+  if (provider === "groq") {
     const apiKey = env.GROQ_API_KEY;
     if (!apiKey) {
       throw new Error("GROQ_API_KEY is missing. Configure it in .env.local or switch LLM_PROVIDER.");
@@ -73,7 +84,7 @@ export function getLanguageModel() {
     return groq.chat(config.modelId);
   }
 
-  if (config.provider === "openrouter") {
+  if (provider === "openrouter") {
     const apiKey = env.OPENROUTER_API_KEY;
     if (!apiKey) {
       throw new Error("OPENROUTER_API_KEY is missing. Configure it in .env.local or switch LLM_PROVIDER.");
@@ -95,6 +106,47 @@ export function getLanguageModel() {
   return google(config.modelId);
 }
 
+export function getLanguageModel(): LanguageModel {
+  const primary = getEnv().LLM_PROVIDER;
+  if (hasKeyForProvider(primary)) return buildLanguageModelForProvider(primary);
+  const candidates = getModelCandidates();
+  if (candidates.length > 0) return candidates[0].model;
+  return buildLanguageModelForProvider(primary);
+}
+
+/**
+ * Returns ordered list of configured free-tier LLM providers starting with LLM_PROVIDER.
+ * Used for automatic failover on 429 / 503 / quota / transient provider outages.
+ */
+export function getModelCandidates(): Array<{ config: ModelConfig; model: LanguageModel }> {
+  const primary = getEnv().LLM_PROVIDER;
+  const order: LlmProviderName[] = [
+    primary,
+    ...(["google", "groq", "openrouter"] as LlmProviderName[]).filter((p) => p !== primary),
+  ];
+
+  const candidates: Array<{ config: ModelConfig; model: LanguageModel }> = [];
+  for (const provider of order) {
+    if (!hasKeyForProvider(provider)) continue;
+    try {
+      candidates.push({
+        config: getConfigForProvider(provider),
+        model: buildLanguageModelForProvider(provider),
+      });
+    } catch {
+      // skip invalid provider config
+    }
+  }
+  return candidates;
+}
+
+export function isFailoverWorthyError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /(429|503|502|504|rate.?limit|quota|overloaded|resource_exhausted|temporarily unavailable|fetch failed|timeout)/i.test(
+    msg,
+  );
+}
+
 export function estimateCostUsd(
   inputTokens: number,
   outputTokens: number,
@@ -106,8 +158,13 @@ export function estimateCostUsd(
 }
 
 export function isAnyLlmConfigured(): boolean {
-  const env = getEnv();
-  if (env.LLM_PROVIDER === "groq") return Boolean(env.GROQ_API_KEY);
-  if (env.LLM_PROVIDER === "openrouter") return Boolean(env.OPENROUTER_API_KEY);
-  return Boolean(env.GEMINI_API_KEY ?? env.GOOGLE_GENERATIVE_AI_API_KEY);
+  return (
+    hasKeyForProvider("google") ||
+    hasKeyForProvider("groq") ||
+    hasKeyForProvider("openrouter")
+  );
+}
+
+export function getConfiguredProviderNames(): LlmProviderName[] {
+  return (["google", "groq", "openrouter"] as LlmProviderName[]).filter(hasKeyForProvider);
 }

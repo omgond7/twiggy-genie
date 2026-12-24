@@ -4,13 +4,23 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { chatConversations, chatMessages } from "@/db/schema";
-import { isAnyLlmConfigured } from "@/lib/agent/model";
-import { runGenieStream, type ToolTraceRecord } from "@/lib/agent/runner";
+import { isAnyLlmConfigured, isFailoverWorthyError } from "@/lib/agent/model";
+import {
+  deriveAskVsActDecision,
+  runGenieStream,
+  type ToolTraceRecord,
+} from "@/lib/agent/runner";
 import { getCityWeatherContext } from "@/lib/agent/weather";
 import { authenticateRequest } from "@/lib/auth";
 import { getCartForUser } from "@/lib/commerce/cart";
 import { getUserPreferences } from "@/lib/commerce/orders";
 import { jsonError } from "@/lib/http";
+import { logSecurityEvent } from "@/lib/security/audit";
+import { assertRateLimit } from "@/lib/security/rate-limit";
+import {
+  detectUserInjectionAttempt,
+  verifyOutputCompliance,
+} from "@/lib/security/sanitizer";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -39,9 +49,21 @@ export async function POST(req: Request) {
 
   let parsed;
   try {
+    assertRateLimit(req, "chat", 45, 60_000, authUser.id);
     parsed = ChatRequestSchema.parse(await req.json());
   } catch (err) {
     return jsonError(err);
+  }
+
+  // Audit direct prompt-injection attempts for security telemetry (never crashes chat)
+  const userInjection = detectUserInjectionAttempt(parsed.message);
+  if (userInjection.flagged) {
+    await logSecurityEvent(
+      "USER_INJECTION_ATTEMPT",
+      "agent",
+      { reasons: userInjection.reasons, preview: parsed.message.slice(0, 140) },
+      authUser.id,
+    );
   }
 
   if (!isAnyLlmConfigured()) {
@@ -107,20 +129,45 @@ export async function POST(req: Request) {
     .set({ turnCount: nextTurnNumber, updatedAt: new Date() })
     .where(eq(chatConversations.id, conv.id));
 
-  // Reconstruct clean model conversation history
+  // Reconstruct clean model conversation history WITH structured dish/cart/confirmation IDs
+  // and detect whether the most recent preview requires high-value second confirmation.
   const modelMessages: ModelMessage[] = [];
+  let lastPreviewRequiresHighValueAck = false;
+  let lastPreviewTotalInr: number | null = null;
+
   for (const row of historyRows.slice(-16)) {
     const parts = row.partsJson as StoredParts;
     if (!parts?.text) continue;
     let content = parts.text;
-    // Append compact tool trace hint for multi-turn continuity (dish IDs, confirmation IDs)
     if (row.role === "assistant" && parts.traces && parts.traces.length > 0) {
       const compactSummary = parts.traces
         .filter((t) => !t.isError)
         .map((t) => {
-          if (t.toolName === "preview_order" && t.result && typeof t.result === "object") {
+          if (t.result && typeof t.result === "object") {
             const r = t.result as Record<string, unknown>;
-            return `[preview_order confirmation_id=${r.confirmation_id} total=${r.total} requires_high_value_ack=${r.requires_high_value_ack}]`;
+            if (t.toolName === "preview_order") {
+              lastPreviewRequiresHighValueAck = r.requires_high_value_ack === true;
+              lastPreviewTotalInr = typeof r.total === "number" ? r.total : null;
+              return `[preview_order confirmation_id=${r.confirmation_id} total=${r.total} requires_high_value_ack=${r.requires_high_value_ack}]`;
+            }
+            if (t.toolName === "place_order") {
+              lastPreviewRequiresHighValueAck = false;
+              lastPreviewTotalInr = null;
+              return `[place_order order_id=${r.order_id} status=${r.status} total=${r.total}]`;
+            }
+            if (
+              (t.toolName === "add_to_cart" || t.toolName === "update_cart_item" || t.toolName === "view_cart") &&
+              Array.isArray(r.items)
+            ) {
+              const itemsBrief = (r.items as Array<Record<string, unknown>>)
+                .map((i) => `${i.dish_id}:${i.name}x${i.quantity}@₹${i.unit_price}`)
+                .join(", ");
+              const rest = (r.restaurant as Record<string, unknown> | null)?.id ?? "none";
+              return `[${t.toolName} restaurant=${rest} total=₹${r.total} items=(${itemsBrief})]`;
+            }
+            if (t.toolName === "clear_cart") {
+              return "[clear_cart empty=true]";
+            }
           }
           return `[${t.toolName} ok]`;
         })
@@ -164,6 +211,7 @@ export async function POST(req: Request) {
 
       const traces: ToolTraceRecord[] = [];
       const placedOrders: unknown[] = [];
+      const pendingCartPushes: Array<Promise<void>> = [];
       let assistantText = "";
       let newPreviewConfirmationId: string | null = null;
       let closeMcp: (() => Promise<void>) | null = null;
@@ -177,6 +225,9 @@ export async function POST(req: Request) {
             messages: modelMessages,
             currentTurnNumber: nextTurnNumber,
             lastPreviewTurnNumber: conv.lastPreviewTurnNumber,
+            lastPreviewRequiresHighValueAck,
+            lastPreviewTotalInr,
+            currentUserMessage: parsed.message,
             weather,
             preferences,
           },
@@ -185,38 +236,74 @@ export async function POST(req: Request) {
               traces.push(trace);
               send("tool", trace);
             },
-            onPreview: (confirmationId) => {
-              newPreviewConfirmationId = confirmationId;
+            onPreview: (meta) => {
+              newPreviewConfirmationId = meta.confirmationId;
             },
             onOrderPlaced: (order) => {
               placedOrders.push(order);
               send("order", order);
             },
             onCartChanged: () => {
-              getCartForUser(authUser)
+              const p = getCartForUser(authUser)
                 .then((cart) => send("cart", cart))
                 .catch(() => {});
+              pendingCartPushes.push(p);
             },
           },
         );
         closeMcp = run.close;
 
-        for await (const part of run.result.fullStream) {
-          if (part.type === "text-delta") {
-            const delta =
-              typeof part.text === "string"
-                ? part.text
-                : "";
-            if (delta) {
-              assistantText += delta;
-              send("delta", { text: delta });
+        // Stream with transparent multi-provider failover if primary fails before emitting tokens
+        let streamSucceeded = false;
+        let lastStreamErr: unknown;
+        for (let idx = 0; idx < run.candidateCount; idx += 1) {
+          const active = idx === 0 ? { result: run.result, config: run.modelConfig } : run.retryWithCandidate(idx);
+          let emittedAnyDelta = false;
+          try {
+            for await (const part of active.result.fullStream) {
+              if (part.type === "text-delta") {
+                const delta = typeof part.text === "string" ? part.text : "";
+                if (delta) {
+                  emittedAnyDelta = true;
+                  assistantText += delta;
+                  send("delta", { text: delta });
+                }
+              }
             }
+            streamSucceeded = true;
+            break;
+          } catch (streamErr) {
+            lastStreamErr = streamErr;
+            if (!emittedAnyDelta && idx < run.candidateCount - 1 && isFailoverWorthyError(streamErr)) {
+              console.warn(`[chat-failover] ${active.config.provider} failed, retrying fallback provider`);
+              continue;
+            }
+            throw streamErr;
           }
         }
+        if (!streamSucceeded && lastStreamErr) throw lastStreamErr;
+
+        // Ensure all in-flight cart SSE updates finish before emitting `done`
+        await Promise.allSettled(pendingCartPushes);
+
+        const rawFinalText =
+          assistantText.trim() ||
+          "Done! Check the tool results above for details, or tell me if you'd like a close safe alternative.";
+        const compliance = verifyOutputCompliance(rawFinalText);
+        if (!compliance.safe) {
+          await logSecurityEvent(
+            "OUTPUT_COMPLIANCE_FLAG",
+            "agent",
+            { violations: compliance.violations },
+            authUser.id,
+          );
+        }
+
+        const decision = deriveAskVsActDecision(traces, compliance.cleanedText);
 
         // Persist assistant response & update preview turn tracker
         const stored: StoredParts = {
-          text: assistantText || "Done! Check the tool results above for details.",
+          text: compliance.cleanedText,
           traces,
           orders: placedOrders,
         };
@@ -249,6 +336,7 @@ export async function POST(req: Request) {
           text: stored.text,
           traces,
           orders: placedOrders,
+          decision,
         });
       } catch (err) {
         console.error("[chat-stream-error]", err);

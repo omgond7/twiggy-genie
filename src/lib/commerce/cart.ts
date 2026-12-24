@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   cartItems,
@@ -10,7 +10,7 @@ import {
 import type { AuthenticatedUser } from "@/lib/auth";
 import { calculateBill } from "@/lib/commerce/billing";
 import { findSafeAlternatives } from "@/lib/commerce/restaurants";
-import { FEE_POLICY_SUMMARY } from "@/lib/constants";
+import { FEE_POLICY_SUMMARY, FREE_DELIVERY_THRESHOLD_INR } from "@/lib/constants";
 import { AppError } from "@/lib/errors";
 import { estimateDeliveryEtaMinutes } from "@/lib/geo";
 import { logSecurityEvent } from "@/lib/security/audit";
@@ -57,6 +57,7 @@ export async function getCartForUser(user: AuthenticatedUser) {
       tax: 0,
       total: 0,
       free_delivery_applied: true,
+      amount_to_free_delivery: 0,
       requires_high_value_reconfirm: false,
       high_value_threshold: 2000,
       estimated_eta_minutes: null,
@@ -127,6 +128,9 @@ export async function getCartForUser(user: AuthenticatedUser) {
     tax: bill.tax,
     total: bill.total,
     free_delivery_applied: bill.freeDeliveryApplied,
+    amount_to_free_delivery: bill.freeDeliveryApplied
+      ? 0
+      : Math.max(0, FREE_DELIVERY_THRESHOLD_INR - bill.subtotal),
     requires_high_value_reconfirm: bill.requiresHighValueAck,
     high_value_threshold: bill.highValueThreshold,
     estimated_eta_minutes: geo.eta_minutes,
@@ -212,55 +216,71 @@ export async function addToCart(
     throw err;
   }
 
-  // Guardrail 4: Single-restaurant cart enforcement
-  const existingItems = await db
-    .select()
-    .from(cartItems)
-    .where(eq(cartItems.userId, user.id));
+  // Guardrail 4: Atomic single-restaurant cart & quantity enforcement
+  // Transaction-scoped advisory lock per user prevents concurrent add_to_cart calls
+  // from racing past MAX_ITEM_QUANTITY or mixing items across two restaurants.
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`);
 
-  const otherRestaurantItem = existingItems.find(
-    (item) => item.restaurantId !== row.restaurant.id,
-  );
-  if (otherRestaurantItem) {
-    if (!options.replaceRestaurant) {
-      throw new AppError(
-        "CROSS_RESTAURANT_CART",
-        `Your cart already contains items from restaurant ${otherRestaurantItem.restaurantId}. Clear the cart or pass replace_restaurant=true to switch to ${row.restaurant.name} (${row.restaurant.id}).`,
-        409,
-        {
-          current_restaurant_id: otherRestaurantItem.restaurantId,
-          requested_restaurant_id: row.restaurant.id,
-        },
-      );
+    const existingItems = await tx
+      .select()
+      .from(cartItems)
+      .where(eq(cartItems.userId, user.id));
+
+    const otherRestaurantItem = existingItems.find(
+      (item) => item.restaurantId !== row.restaurant.id,
+    );
+    if (otherRestaurantItem) {
+      if (!options.replaceRestaurant) {
+        throw new AppError(
+          "CROSS_RESTAURANT_CART",
+          `Your cart already contains items from restaurant ${otherRestaurantItem.restaurantId}. Clear the cart or pass replace_restaurant=true to switch to ${row.restaurant.name} (${row.restaurant.id}).`,
+          409,
+          {
+            current_restaurant_id: otherRestaurantItem.restaurantId,
+            requested_restaurant_id: row.restaurant.id,
+          },
+        );
+      }
+      await tx.delete(cartItems).where(eq(cartItems.userId, user.id));
     }
-    await db.delete(cartItems).where(eq(cartItems.userId, user.id));
-  }
 
-  const existingSameDish = existingItems.find((i) => i.dishId === row.dish.id);
-  if (existingSameDish && !otherRestaurantItem) {
-    const newQuantity = existingSameDish.quantity + quantity;
-    assertValidQuantity(newQuantity);
-    await db
-      .update(cartItems)
-      .set({
-        quantity: newQuantity,
+    const existingSameDish = existingItems.find((i) => i.dishId === row.dish.id);
+    if (existingSameDish && !otherRestaurantItem) {
+      const newQuantity = existingSameDish.quantity + quantity;
+      assertValidQuantity(newQuantity);
+      await tx
+        .update(cartItems)
+        .set({
+          quantity: newQuantity,
+          unitPriceSnapshot: row.dish.price,
+          updatedAt: new Date(),
+        })
+        .where(eq(cartItems.id, existingSameDish.id));
+    } else {
+      await tx.insert(cartItems).values({
+        id: `ci_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        userId: user.id,
+        restaurantId: row.restaurant.id,
+        dishId: row.dish.id,
+        quantity,
         unitPriceSnapshot: row.dish.price,
-        updatedAt: new Date(),
-      })
-      .where(eq(cartItems.id, existingSameDish.id));
-  } else {
-    await db.insert(cartItems).values({
-      id: `ci_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
-      userId: user.id,
-      restaurantId: row.restaurant.id,
-      dishId: row.dish.id,
-      quantity,
-      unitPriceSnapshot: row.dish.price,
-    });
-  }
+      });
+    }
 
-  // Always invalidate any stale confirmation IDs whenever cart changes
-  await invalidateActiveConfirmations(user.id);
+    // Always invalidate any stale confirmation IDs whenever cart changes
+    await tx
+      .update(orderConfirmations)
+      .set({ invalidatedAt: new Date() })
+      .where(
+        and(
+          eq(orderConfirmations.userId, user.id),
+          isNull(orderConfirmations.usedAt),
+          isNull(orderConfirmations.invalidatedAt),
+        ),
+      );
+  });
+
   return getCartForUser(user);
 }
 

@@ -9,7 +9,10 @@ export type SecurityEventType =
   | "CLOSED_BLOCKED"
   | "CONFIRMATION_REJECTED"
   | "HIGH_VALUE_HOLD"
-  | "CROSS_USER_BLOCKED";
+  | "CROSS_USER_BLOCKED"
+  | "USER_INJECTION_ATTEMPT"
+  | "RATE_LIMIT_TRIGGERED"
+  | "OUTPUT_COMPLIANCE_FLAG";
 
 export async function logSecurityEvent(
   eventType: SecurityEventType,

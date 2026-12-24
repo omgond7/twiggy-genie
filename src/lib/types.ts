@@ -39,6 +39,7 @@ export interface CartState {
   tax: number;
   total: number;
   free_delivery_applied: boolean;
+  amount_to_free_delivery?: number;
   requires_high_value_reconfirm: boolean;
   high_value_threshold: number;
   estimated_eta_minutes: number | null;

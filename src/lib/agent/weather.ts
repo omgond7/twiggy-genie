@@ -94,8 +94,10 @@ export async function getCityWeatherContext(cityInput: string): Promise<WeatherC
     headline = `Late-night cravings in ${weather.city}?`;
   } else if (meal_slot === "Lunch") {
     suggested_query = "quick lunch under 300 arriving in 30 minutes";
+    headline = `Lunchtime in ${weather.city} — need something quick & satisfying?`;
   } else {
     suggested_query = "North Indian dinner under 350";
+    headline = `Dinner time in ${weather.city} — craving comfort food tonight?`;
   }
 
   return {

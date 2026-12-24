@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "crypto";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   cartItems,
@@ -18,6 +18,7 @@ import {
   computeSimulatedOrderState,
 } from "@/lib/commerce/simulator";
 import {
+  CANCELLABLE_STATUSES,
   CONFIRMATION_TTL_SECONDS,
   HIGH_VALUE_THRESHOLD_INR,
   type OrderStatus,
@@ -297,6 +298,17 @@ export async function placeOrder(
     }
 
     const restaurant = currentRows[0].restaurant;
+    // Defensive invariant: guarantee every cart row belongs to the same restaurant
+    const hasMixedRestaurants = currentRows.some(
+      (r) => r.restaurant.id !== restaurant.id,
+    );
+    if (hasMixedRestaurants) {
+      throw new AppError(
+        "MIXED_RESTAURANT_CART",
+        "Your cart contains items from multiple restaurants. Clear the cart and add items from a single restaurant.",
+        409,
+      );
+    }
     if (!restaurant.isOpen) {
       await logSecurityEvent(
         "CLOSED_BLOCKED",
@@ -589,6 +601,7 @@ export async function cancelOrder(
     );
   }
 
+  // Atomic conditional UPDATE prevents TOCTOU cancellation past PREPARING stage
   const [cancelled] = await db
     .update(orders)
     .set({
@@ -596,8 +609,23 @@ export async function cancelOrder(
       cancelledAt: new Date(),
       cancelReason: reason?.trim() || "Cancelled by user",
     })
-    .where(eq(orders.id, synced.id))
+    .where(
+      and(
+        eq(orders.id, synced.id),
+        eq(orders.userId, user.id),
+        inArray(orders.status, [...CANCELLABLE_STATUSES]),
+      ),
+    )
     .returning();
+
+  if (!cancelled) {
+    throw new AppError(
+      "CANCEL_NOT_ALLOWED",
+      `Order ${synced.id} can no longer be cancelled (status transitioned).`,
+      409,
+      { order_id: synced.id },
+    );
+  }
 
   const items = await db
     .select()

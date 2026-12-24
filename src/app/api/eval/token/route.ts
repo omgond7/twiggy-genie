@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createEvalUserWithToken } from "@/lib/auth";
 import { jsonError } from "@/lib/http";
+import { assertRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ const EvalTokenSchema = z.object({
  */
 export async function POST(req: Request) {
   try {
+    // Generous limit so automated eval harnesses never throttle while blocking spam
+    assertRateLimit(req, "eval_token", 120, 60_000);
     const body = await req.json();
     const parsed = EvalTokenSchema.parse(body);
     const { token, user } = await createEvalUserWithToken(parsed);

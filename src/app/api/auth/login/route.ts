@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { jsonError } from "@/lib/http";
+import { assertRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ const LoginSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    assertRateLimit(req, "auth_login", 30, 60_000);
     const parsed = LoginSchema.parse(await req.json());
     const email = parsed.email.trim().toLowerCase();
 
