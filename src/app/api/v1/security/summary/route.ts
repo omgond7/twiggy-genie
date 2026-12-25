@@ -8,8 +8,32 @@ import { sanitizeRestaurantText } from "@/lib/security/sanitizer";
 export const dynamic = "force-dynamic";
 
 /**
+ * Masks sensitive identifiers & user-supplied text before exposing audit events publicly.
+ */
+function redactAuditDetails(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object") return {};
+  const src = raw as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(src)) {
+    if (k === "preview" || k === "message" || k === "token") {
+      continue;
+    }
+    if (k === "confirmation_id" && typeof v === "string") {
+      out[k] = v.length > 8 ? `cfm_••••${v.slice(-4)}` : "cfm_••••";
+      continue;
+    }
+    if (k === "user_id" && typeof v === "string") {
+      out[k] = `usr_••••${v.slice(-4)}`;
+      continue;
+    }
+    out[k] = v;
+  }
+  return out;
+}
+
+/**
  * Public non-PII Trust & Safety summary powering /security dashboard.
- * Never exposes user emails, tokens, or addresses.
+ * Never exposes user emails, tokens, confirmation IDs, message text, or addresses.
  */
 export async function GET() {
   try {
@@ -80,7 +104,7 @@ export async function GET() {
         id: e.id,
         event_type: e.eventType,
         source: e.source,
-        details: e.detailsJson,
+        details: redactAuditDetails(e.detailsJson),
         created_at: e.createdAt.toISOString(),
       })),
     });

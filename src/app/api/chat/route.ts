@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     await logSecurityEvent(
       "USER_INJECTION_ATTEMPT",
       "agent",
-      { reasons: userInjection.reasons, preview: parsed.message.slice(0, 140) },
+      { reasons: userInjection.reasons, message_length: parsed.message.length },
       authUser.id,
     );
   }

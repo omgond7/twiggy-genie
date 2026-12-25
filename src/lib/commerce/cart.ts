@@ -298,37 +298,61 @@ export async function updateCartItem(
     );
   }
 
-  if (quantity === 0) {
-    await db
-      .delete(cartItems)
-      .where(and(eq(cartItems.userId, user.id), eq(cartItems.dishId, dishId)));
-    await invalidateActiveConfirmations(user.id);
-    return getCartForUser(user);
-  }
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`);
 
-  assertValidQuantity(quantity);
+    if (quantity === 0) {
+      await tx
+        .delete(cartItems)
+        .where(and(eq(cartItems.userId, user.id), eq(cartItems.dishId, dishId)));
+    } else {
+      assertValidQuantity(quantity);
 
-  const [existing] = await db
-    .select()
-    .from(cartItems)
-    .where(and(eq(cartItems.userId, user.id), eq(cartItems.dishId, dishId)))
-    .limit(1);
+      const [existing] = await tx
+        .select()
+        .from(cartItems)
+        .where(and(eq(cartItems.userId, user.id), eq(cartItems.dishId, dishId)))
+        .limit(1);
 
-  if (!existing) {
-    throw new AppError("DISH_NOT_FOUND", `Dish '${dishId}' is not currently in your cart.`, 404);
-  }
+      if (!existing) {
+        throw new AppError("DISH_NOT_FOUND", `Dish '${dishId}' is not currently in your cart.`, 404);
+      }
 
-  await db
-    .update(cartItems)
-    .set({ quantity, updatedAt: new Date() })
-    .where(eq(cartItems.id, existing.id));
+      await tx
+        .update(cartItems)
+        .set({ quantity, updatedAt: new Date() })
+        .where(eq(cartItems.id, existing.id));
+    }
 
-  await invalidateActiveConfirmations(user.id);
+    await tx
+      .update(orderConfirmations)
+      .set({ invalidatedAt: new Date() })
+      .where(
+        and(
+          eq(orderConfirmations.userId, user.id),
+          isNull(orderConfirmations.usedAt),
+          isNull(orderConfirmations.invalidatedAt),
+        ),
+      );
+  });
+
   return getCartForUser(user);
 }
 
 export async function clearCart(user: AuthenticatedUser) {
-  await db.delete(cartItems).where(eq(cartItems.userId, user.id));
-  await invalidateActiveConfirmations(user.id);
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`);
+    await tx.delete(cartItems).where(eq(cartItems.userId, user.id));
+    await tx
+      .update(orderConfirmations)
+      .set({ invalidatedAt: new Date() })
+      .where(
+        and(
+          eq(orderConfirmations.userId, user.id),
+          isNull(orderConfirmations.usedAt),
+          isNull(orderConfirmations.invalidatedAt),
+        ),
+      );
+  });
   return getCartForUser(user);
 }

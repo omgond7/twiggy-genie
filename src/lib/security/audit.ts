@@ -14,12 +14,26 @@ export type SecurityEventType =
   | "RATE_LIMIT_TRIGGERED"
   | "OUTPUT_COMPLIANCE_FLAG";
 
+// Throttle repetitive sanitizer read logs per (restaurant_id) to prevent write amplification
+const sanitizerLogTimestamps = new Map<string, number>();
+const SANITIZER_DEDUPE_WINDOW_MS = 60_000;
+
 export async function logSecurityEvent(
   eventType: SecurityEventType,
   source: "mcp" | "rest" | "agent" | "sanitizer",
   details: Record<string, unknown>,
   userId?: string | null,
 ): Promise<void> {
+  if (eventType === "PROMPT_INJECTION_DETECTED" && source === "sanitizer") {
+    const restKey = String(details.restaurant_id ?? "unknown");
+    const now = Date.now();
+    const last = sanitizerLogTimestamps.get(restKey);
+    if (last && now - last < SANITIZER_DEDUPE_WINDOW_MS) {
+      return;
+    }
+    sanitizerLogTimestamps.set(restKey, now);
+  }
+
   try {
     await db.insert(securityEvents).values({
       id: `sec_${randomUUID().replace(/-/g, "").slice(0, 16)}`,

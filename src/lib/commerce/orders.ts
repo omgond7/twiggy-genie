@@ -644,16 +644,26 @@ export async function listOrdersForUser(user: AuthenticatedUser, limit = 20) {
     .orderBy(desc(orders.placedAt))
     .limit(limit);
 
-  const results = [];
-  for (const r of rows) {
-    const synced = await syncOrderSimulation(r.order);
-    const items = await db
-      .select()
-      .from(orderItems)
-      .where(eq(orderItems.orderId, synced.id));
-    results.push(formatOrderResponse(synced, r.restaurant, items));
+  if (rows.length === 0) return [];
+
+  // Sync simulation states in parallel and fetch ALL order_items in a single batched query (no N+1!)
+  const syncedOrders = await Promise.all(rows.map((r) => syncOrderSimulation(r.order)));
+  const orderIds = syncedOrders.map((o) => o.id);
+  const allItems = await db
+    .select()
+    .from(orderItems)
+    .where(inArray(orderItems.orderId, orderIds));
+
+  const itemsByOrder = new Map<string, typeof allItems>();
+  for (const item of allItems) {
+    const list = itemsByOrder.get(item.orderId) ?? [];
+    list.push(item);
+    itemsByOrder.set(item.orderId, list);
   }
-  return results;
+
+  return syncedOrders.map((synced, idx) =>
+    formatOrderResponse(synced, rows[idx].restaurant, itemsByOrder.get(synced.id) ?? []),
+  );
 }
 
 /**

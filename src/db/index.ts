@@ -17,17 +17,15 @@ function createPool(): Pool {
 
   return new Pool({
     connectionString,
-    max: 10,
+    max: 5,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
-    ssl: isLocal ? false : { rejectUnauthorized: false },
+    ssl: isLocal ? false : { rejectUnauthorized: true },
   });
 }
 
 export const pool = globalForDb.__twiggyPool ?? createPool();
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.__twiggyPool = pool;
-}
+globalForDb.__twiggyPool = pool;
 
 export const db = drizzle(pool, { schema });
 export type Database = typeof db;
