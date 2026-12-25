@@ -184,7 +184,7 @@ export function CartPanel({
 
             <div className="divide-y divide-[#f2ece3]">
               {cart.items.map((item) => (
-                <div key={item.dish_id} className="flex items-center justify-between gap-2 py-2.5">
+                <div key={item.dish_id} className="flex items-center justify-between gap-2 py-2.5 animate-fade-up">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span
@@ -237,9 +237,17 @@ export function CartPanel({
             </div>
 
             {!cart.free_delivery_applied && (cart.amount_to_free_delivery ?? 0) > 0 && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] font-medium text-emerald-800">
-                Add <strong>₹{cart.amount_to_free_delivery}</strong> more to unlock{" "}
-                <strong>FREE delivery</strong> (saves ₹29!).
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-[11px] font-medium text-emerald-800 animate-scale-in space-y-1.5">
+                <p>
+                  Add <strong>₹{cart.amount_to_free_delivery}</strong> more to unlock{" "}
+                  <strong>FREE delivery</strong> (saves ₹29!).
+                </p>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-200/70">
+                  <div
+                    style={{ width: `${Math.min(100, Math.round((cart.subtotal / 199) * 100))}%` }}
+                    className="h-full rounded-full bg-emerald-600 transition-all duration-500 ease-out"
+                  />
+                </div>
               </div>
             )}
 
@@ -290,7 +298,7 @@ export function CartPanel({
             )}
 
             {previewData ? (
-              <div className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+              <div className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 animate-scale-in">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
                   <ShieldCheck className="h-4 w-4" />
                   Preview verified (5-min token)

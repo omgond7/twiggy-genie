@@ -290,8 +290,8 @@ export function GenieWorkspace({ initialUser }: { initialUser: UserProfile }) {
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 space-y-5">
             {messages.length === 0 ? (
-              <div className="mx-auto flex max-w-xl flex-col items-center justify-center py-8 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f2541b] to-[#ff8547] text-white shadow-md">
+              <div className="mx-auto flex max-w-xl flex-col items-center justify-center py-8 text-center animate-fade-up">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f2541b] to-[#ff8547] text-white shadow-lg shadow-[#f2541b]/25 animate-float-slow">
                   <Sparkles className="h-7 w-7" />
                 </div>
                 <h2 className="mt-4 text-xl font-extrabold tracking-tight text-[#141414]">
@@ -309,12 +309,13 @@ export function GenieWorkspace({ initialUser }: { initialUser: UserProfile }) {
                 </div>
 
                 <div className="mt-6 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {defaultPrompts.map((prompt) => (
+                  {defaultPrompts.map((prompt, idx) => (
                     <button
                       key={prompt}
                       type="button"
+                      style={{ animationDelay: `${70 * (idx + 1)}ms` }}
                       onClick={() => sendMessage(prompt)}
-                      className="rounded-xl border border-[#e7dfd5] bg-[#faf8f4] p-3 text-left text-xs font-medium text-[#2f2b26] transition hover:border-[#f2541b] hover:bg-[#fff5f0]"
+                      className="rounded-xl border border-[#e7dfd5] bg-[#faf8f4] p-3 text-left text-xs font-medium text-[#2f2b26] transition duration-200 hover:-translate-y-0.5 hover:border-[#f2541b] hover:bg-[#fff5f0] hover:shadow-sm active:scale-[0.98] animate-fade-up"
                     >
                       &ldquo;{prompt}&rdquo;
                     </button>
@@ -325,7 +326,7 @@ export function GenieWorkspace({ initialUser }: { initialUser: UserProfile }) {
               messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                  className={`flex gap-3 animate-fade-up ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   {msg.role === "assistant" && (
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#fff1eb] text-[#f2541b]">
@@ -352,12 +353,15 @@ export function GenieWorkspace({ initialUser }: { initialUser: UserProfile }) {
                         {msg.text ? (
                           renderFormattedText(msg.text)
                         ) : msg.streaming ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs text-[#8a8074]">
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#f2541b]" />
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#f2541b] [animation-delay:0.15s]" />
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#f2541b] [animation-delay:0.3s]" />
-                            Searching menus &amp; checking safety guards...
-                          </span>
+                          <div className="space-y-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs text-[#8a8074]">
+                              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#f2541b]" />
+                              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#f2541b] [animation-delay:0.15s]" />
+                              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#f2541b] [animation-delay:0.3s]" />
+                              Searching menus &amp; checking safety guards...
+                            </span>
+                            <div className="h-2 w-48 rounded-full animate-shimmer" />
+                          </div>
                         ) : null}
                       </div>
                     )}
@@ -383,7 +387,7 @@ export function GenieWorkspace({ initialUser }: { initialUser: UserProfile }) {
                         if (!p.confirmation_id || !cart?.active_confirmation_id) return null;
                         if (cart.active_confirmation_id !== p.confirmation_id) return null;
                         return (
-                          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs animate-scale-in">
                             <div>
                               <p className="font-bold text-emerald-900">
                                 Preview ready • {p.restaurant?.name ?? "Order"} • ₹{p.total}

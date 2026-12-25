@@ -46,14 +46,14 @@ export function ToolCallTrace({
           {decision && (
             <span
               title={decision.reason}
-              className={`inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ring-1 ${DECISION_STYLES[decision.mode]}`}
+              className={`inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ring-1 animate-badge-pop ${DECISION_STYLES[decision.mode]}`}
             >
               {decision.mode}
             </span>
           )}
           {blockedCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-red-200">
-              <ShieldAlert className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 ring-1 ring-red-200 animate-badge-pop">
+              <ShieldAlert className="h-3 w-3 animate-pulse" />
               {blockedCount} guardrail block{blockedCount > 1 ? "s" : ""}
             </span>
           )}
@@ -66,7 +66,7 @@ export function ToolCallTrace({
       </button>
 
       {expanded && (
-        <div className="divide-y divide-[#ebe4da] border-t border-[#e7dfd5] px-3 py-1">
+        <div className="divide-y divide-[#ebe4da] border-t border-[#e7dfd5] px-3 py-1 animate-fade-in">
           {traces.map((t, idx) => (
             <div key={idx} className="py-2 space-y-1.5">
               <div className="flex items-center justify-between gap-2">

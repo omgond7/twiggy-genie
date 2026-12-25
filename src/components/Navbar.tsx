@@ -77,6 +77,7 @@ export function Navbar({ user }: { user: UserProfile }) {
 
           <div className="flex items-center gap-2.5">
             <div className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 lg:flex">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               <ShieldCheck className="h-3.5 w-3.5" />
               <span className="capitalize">{user.diet}</span>
               <span>•</span>

@@ -34,3 +34,166 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #bdb4a7;
 }
+
+/* =====================================================================
+ * Twiggy Genie Motion System — smooth, lightweight CSS GPU animations
+ * ===================================================================== */
+
+@keyframes fadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes radarRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@keyframes eqBar {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: 16px;
+  }
+}
+
+@keyframes shimmerSlide {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes badgePop {
+  0% {
+    transform: scale(0.82);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes orbDrift {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(18px, -14px) scale(1.05);
+  }
+  66% {
+    transform: translate(-12px, 10px) scale(0.97);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.32s ease-out both;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+.animate-radar-ring {
+  animation: radarRing 1.45s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+.animate-radar-ring-delay {
+  animation: radarRing 1.45s cubic-bezier(0, 0.2, 0.8, 1) 0.55s infinite;
+}
+
+.animate-eq-bar {
+  animation: eqBar 0.9s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, #f3ede4 25%, #fff6ef 50%, #f3ede4 75%);
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.6s linear infinite;
+}
+
+.animate-badge-pop {
+  animation: badgePop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-orb-drift {
+  animation: orbDrift 11s ease-in-out infinite;
+}
+
+.animate-orb-drift-slow {
+  animation: orbDrift 15s ease-in-out infinite reverse;
+}
+
+/* Stagger helpers */
+.delay-75 { animation-delay: 75ms; }
+.delay-150 { animation-delay: 150ms; }
+.delay-225 { animation-delay: 225ms; }
+.delay-300 { animation-delay: 300ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-scale-in,
+  .animate-float-slow,
+  .animate-radar-ring,
+  .animate-radar-ring-delay,
+  .animate-eq-bar,
+  .animate-shimmer,
+  .animate-badge-pop,
+  .animate-orb-drift,
+  .animate-orb-drift-slow {
+    animation: none !important;
+  }
+}
